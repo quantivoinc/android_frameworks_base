@@ -17569,8 +17569,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
         // TODO (b/327559224): Refine the behavior to better reflect the window environment with API
         //  doc updates.
-        final WindowManager windowManager = mContext.getSystemService(WindowManager.class);
-        final WindowMetrics metrics = windowManager.getMaximumWindowMetrics();
+        final WindowMetrics metrics = new android.window.WindowMetricsController(mContext)
+                .getMaximumWindowMetricsRaw();
         final Insets insets = metrics.getWindowInsets().getInsets(
                 WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
         outRect.set(metrics.getBounds());

@@ -1034,11 +1034,27 @@ public final class Display {
     @Deprecated
     public void getSize(Point outSize) {
         synchronized (mLock) {
-            updateDisplayInfoLocked();
-            mDisplayInfo.getAppMetrics(mTempMetrics, getDisplayAdjustments());
-            outSize.x = mTempMetrics.widthPixels;
-            outSize.y = mTempMetrics.heightPixels;
+            getSizeRawLocked(outSize);
+            final Spoof s = getSpoofLocked();
+            if (s != null) s.apply(outSize);
         }
+    }
+
+    /**
+     * Like {@link #getSize} but never spoofed. For framework-internal use.
+     * @hide
+     */
+    public void getSizeRaw(Point outSize) {
+        synchronized (mLock) {
+            getSizeRawLocked(outSize);
+        }
+    }
+
+    private void getSizeRawLocked(Point outSize) {
+        updateDisplayInfoLocked();
+        mDisplayInfo.getAppMetrics(mTempMetrics, getDisplayAdjustments());
+        outSize.x = mTempMetrics.widthPixels;
+        outSize.y = mTempMetrics.heightPixels;
     }
 
     /**
@@ -1055,6 +1071,11 @@ public final class Display {
             updateDisplayInfoLocked();
             mDisplayInfo.getAppMetrics(mTempMetrics, getDisplayAdjustments());
             outSize.set(0, 0, mTempMetrics.widthPixels, mTempMetrics.heightPixels);
+            final Spoof s = getSpoofLocked();
+            if (s != null) {
+                outSize.right = s.x(outSize.right);
+                outSize.bottom = s.y(outSize.bottom);
+            }
         }
     }
 
@@ -1095,6 +1116,14 @@ public final class Display {
             outSmallestSize.y = mDisplayInfo.smallestNominalAppHeight;
             outLargestSize.x = mDisplayInfo.largestNominalAppWidth;
             outLargestSize.y = mDisplayInfo.largestNominalAppHeight;
+            final Spoof s = getSpoofLocked();
+            if (s != null) {
+                // "smallest" values are short-side dimensions, "largest" are long-side ones.
+                outSmallestSize.x = Math.round(outSmallestSize.x * s.shortScale);
+                outSmallestSize.y = Math.round(outSmallestSize.y * s.shortScale);
+                outLargestSize.x = Math.round(outLargestSize.x * s.longScale);
+                outLargestSize.y = Math.round(outLargestSize.y * s.longScale);
+            }
         }
     }
 
@@ -1131,7 +1160,8 @@ public final class Display {
     public int getWidth() {
         synchronized (mLock) {
             updateCachedAppSizeIfNeededLocked();
-            return mCachedAppWidthCompat;
+            final Spoof s = getSpoofLocked();
+            return s != null ? s.x(mCachedAppWidthCompat) : mCachedAppWidthCompat;
         }
     }
 
@@ -1142,7 +1172,8 @@ public final class Display {
     public int getHeight() {
         synchronized (mLock) {
             updateCachedAppSizeIfNeededLocked();
-            return mCachedAppHeightCompat;
+            final Spoof s = getSpoofLocked();
+            return s != null ? s.y(mCachedAppHeightCompat) : mCachedAppHeightCompat;
         }
     }
 
@@ -1329,6 +1360,17 @@ public final class Display {
     public Mode getMode() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
+            return getAppDisplayInfoLocked().getMode();
+        }
+    }
+
+    /**
+     * Like {@link #getMode} but never spoofed. For framework-internal use.
+     * @hide
+     */
+    public Mode getModeRaw() {
+        synchronized (mLock) {
+            updateDisplayInfoLocked();
             return mDisplayInfo.getMode();
         }
     }
@@ -1341,7 +1383,7 @@ public final class Display {
     public @NonNull Mode getDefaultMode() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
-            return mDisplayInfo.getDefaultMode();
+            return getAppDisplayInfoLocked().getDefaultMode();
         }
     }
 
@@ -1349,6 +1391,18 @@ public final class Display {
      * Gets the supported modes of this display, might include synthetic modes
      */
     public Mode[] getSupportedModes() {
+        synchronized (mLock) {
+            updateDisplayInfoLocked();
+            final Display.Mode[] modes = getAppDisplayInfoLocked().supportedModes;
+            return Arrays.copyOf(modes, modes.length);
+        }
+    }
+
+    /**
+     * Like {@link #getSupportedModes} but never spoofed. For framework-internal use.
+     * @hide
+     */
+    public Mode[] getSupportedModesRaw() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
             final Display.Mode[] modes = mDisplayInfo.supportedModes;
@@ -2012,6 +2066,8 @@ public final class Display {
         synchronized (mLock) {
             updateDisplayInfoLocked();
             mDisplayInfo.getAppMetrics(outMetrics, getDisplayAdjustments());
+            final Spoof s = getSpoofLocked();
+            if (s != null) s.apply(outMetrics);
         }
     }
 
@@ -2063,25 +2119,41 @@ public final class Display {
     @Deprecated
     public void getRealSize(Point outSize) {
         synchronized (mLock) {
-            updateDisplayInfoLocked();
-            if (shouldReportMaxBounds()) {
-                final Rect bounds = mResources.getConfiguration()
-                        .windowConfiguration.getMaxBounds();
-                outSize.x = bounds.width();
-                outSize.y = bounds.height();
-                if (DEBUG) {
-                    Log.d(TAG, "getRealSize determined from max bounds: " + outSize);
-                }
-                // Skip adjusting by fixed rotation, since if it is necessary, the configuration
-                // should already reflect the expected rotation.
-                return;
+            getRealSizeRawLocked(outSize);
+            final Spoof s = getSpoofLocked();
+            if (s != null) s.apply(outSize);
+        }
+    }
+
+    /**
+     * Like {@link #getRealSize} but never spoofed. For framework-internal use.
+     * @hide
+     */
+    public void getRealSizeRaw(Point outSize) {
+        synchronized (mLock) {
+            getRealSizeRawLocked(outSize);
+        }
+    }
+
+    private void getRealSizeRawLocked(Point outSize) {
+        updateDisplayInfoLocked();
+        if (shouldReportMaxBounds()) {
+            final Rect bounds = mResources.getConfiguration()
+                    .windowConfiguration.getMaxBounds();
+            outSize.x = bounds.width();
+            outSize.y = bounds.height();
+            if (DEBUG) {
+                Log.d(TAG, "getRealSize determined from max bounds: " + outSize);
             }
-            outSize.x = mDisplayInfo.logicalWidth;
-            outSize.y = mDisplayInfo.logicalHeight;
-            final @Surface.Rotation int rotation = getLocalRotation();
-            if (rotation != mDisplayInfo.rotation) {
-                adjustSize(outSize, mDisplayInfo.rotation, rotation);
-            }
+            // Skip adjusting by fixed rotation, since if it is necessary, the configuration
+            // should already reflect the expected rotation.
+            return;
+        }
+        outSize.x = mDisplayInfo.logicalWidth;
+        outSize.y = mDisplayInfo.logicalHeight;
+        final @Surface.Rotation int rotation = getLocalRotation();
+        if (rotation != mDisplayInfo.rotation) {
+            adjustSize(outSize, mDisplayInfo.rotation, rotation);
         }
     }
 
@@ -2134,25 +2206,208 @@ public final class Display {
     @Deprecated
     public void getRealMetrics(DisplayMetrics outMetrics) {
         synchronized (mLock) {
-            updateDisplayInfoLocked();
-            if (shouldReportMaxBounds()) {
-                mDisplayInfo.getMaxBoundsMetrics(outMetrics,
-                        CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO,
-                        mResources.getConfiguration());
-                if (DEBUG) {
-                    Log.d(TAG, "getRealMetrics determined from max bounds: " + outMetrics);
-                }
-                // Skip adjusting by fixed rotation, since if it is necessary, the configuration
-                // should already reflect the expected rotation.
-                return;
+            getRealMetricsRawLocked(outMetrics);
+            final Spoof s = getSpoofLocked();
+            if (s != null) s.apply(outMetrics);
+        }
+    }
+
+    /**
+     * Like {@link #getRealMetrics} but never spoofed. For framework-internal use.
+     * @hide
+     */
+    public void getRealMetricsRaw(DisplayMetrics outMetrics) {
+        synchronized (mLock) {
+            getRealMetricsRawLocked(outMetrics);
+        }
+    }
+
+    private void getRealMetricsRawLocked(DisplayMetrics outMetrics) {
+        updateDisplayInfoLocked();
+        if (shouldReportMaxBounds()) {
+            mDisplayInfo.getMaxBoundsMetrics(outMetrics,
+                    CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO,
+                    mResources.getConfiguration());
+            if (DEBUG) {
+                Log.d(TAG, "getRealMetrics determined from max bounds: " + outMetrics);
             }
-            mDisplayInfo.getLogicalMetrics(outMetrics,
-                    CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null);
-            final @Surface.Rotation int rotation = getLocalRotation();
-            if (rotation != mDisplayInfo.rotation) {
-                adjustMetrics(outMetrics, mDisplayInfo.rotation, rotation);
+            // Skip adjusting by fixed rotation, since if it is necessary, the configuration
+            // should already reflect the expected rotation.
+            return;
+        }
+        mDisplayInfo.getLogicalMetrics(outMetrics,
+                CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null);
+        final @Surface.Rotation int rotation = getLocalRotation();
+        if (rotation != mDisplayInfo.rotation) {
+            adjustMetrics(outMetrics, mDisplayInfo.rotation, rotation);
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Resolution spoofing, see DisplaySpoof.
+
+    /** Scale factors that map real pixels (in the app's current rotation) to spoofed pixels. */
+    private static final class Spoof {
+        final float sx, sy;        // per-axis, current app rotation
+        final float shortScale;    // short side of the panel
+        final float longScale;     // long side of the panel
+        final float dpiScale;      // uniform; keeps the physical diagonal unchanged
+
+        Spoof(float sx, float sy, float shortScale, float longScale, float dpiScale) {
+            this.sx = sx;
+            this.sy = sy;
+            this.shortScale = shortScale;
+            this.longScale = longScale;
+            this.dpiScale = dpiScale;
+        }
+
+        int x(int v) {
+            return Math.round(v * sx);
+        }
+
+        int y(int v) {
+            return Math.round(v * sy);
+        }
+
+        void apply(Point p) {
+            p.x = x(p.x);
+            p.y = y(p.y);
+        }
+
+        void apply(DisplayMetrics m) {
+            m.widthPixels = x(m.widthPixels);
+            m.heightPixels = y(m.heightPixels);
+            m.noncompatWidthPixels = x(m.noncompatWidthPixels);
+            m.noncompatHeightPixels = y(m.noncompatHeightPixels);
+            m.xdpi *= dpiScale;
+            m.ydpi *= dpiScale;
+            m.noncompatXdpi *= dpiScale;
+            m.noncompatYdpi *= dpiScale;
+        }
+    }
+
+    // Cached spoofed copy of mDisplayInfo, keyed on the DisplayInfo object and target array
+    // identity (both are replaced, never mutated, when they change).
+    private DisplayInfo mSpoofSrcInfo;
+    private int[] mSpoofSrcTarget;
+    private DisplayInfo mSpoofInfo;
+
+    /** Spoof target for this display, or null if it shouldn't be spoofed for this process. */
+    @Nullable
+    private int[] getSpoofTargetLocked() {
+        if (mDisplayInfo.type != TYPE_INTERNAL) return null;
+        if (mDisplayInfo.logicalWidth <= 0 || mDisplayInfo.logicalHeight <= 0) return null;
+        return DisplaySpoof.getTarget();
+    }
+
+    /** Largest supported mode as {@code {w, h}} in natural orientation, or null. */
+    @Nullable
+    private static int[] getLargestModeSize(DisplayInfo info) {
+        int w = 0, h = 0;
+        for (Mode m : info.supportedModes) {
+            if ((long) m.getPhysicalWidth() * m.getPhysicalHeight() > (long) w * h) {
+                w = m.getPhysicalWidth();
+                h = m.getPhysicalHeight();
             }
         }
+        return w > 0 && h > 0 ? new int[] { w, h } : null;
+    }
+
+    private static float getDpiScale(DisplayInfo info, int[] target) {
+        final int[] phys = getLargestModeSize(info);
+        final double realDiag = phys != null
+                ? Math.hypot(phys[0], phys[1])
+                : Math.hypot(info.logicalWidth, info.logicalHeight);
+        return (float) (Math.hypot(target[0], target[1]) / realDiag);
+    }
+
+    @Nullable
+    private Spoof getSpoofLocked() {
+        final int[] t = getSpoofTargetLocked();
+        if (t == null) return null;
+        int w = mDisplayInfo.logicalWidth;
+        int h = mDisplayInfo.logicalHeight;
+        if (!noFlip(mDisplayInfo.rotation, getLocalRotation())) {
+            final int tmp = w;
+            w = h;
+            h = tmp;
+        }
+        final boolean portrait = w <= h;
+        final float shortScale = (float) t[0] / Math.min(w, h);
+        final float longScale = (float) t[1] / Math.max(w, h);
+        return new Spoof(portrait ? shortScale : longScale, portrait ? longScale : shortScale,
+                shortScale, longScale, getDpiScale(mDisplayInfo, t));
+    }
+
+    /**
+     * Scales {@code r} (real pixels, app's current rotation) to the spoofed resolution in place,
+     * if spoofing is active for this display and process.
+     * @return whether {@code r} was modified.
+     * @hide
+     */
+    public boolean spoofRect(@NonNull Rect r) {
+        synchronized (mLock) {
+            updateDisplayInfoLocked();
+            final Spoof s = getSpoofLocked();
+            if (s == null) return false;
+            r.set(s.x(r.left), s.y(r.top), s.x(r.right), s.y(r.bottom));
+            return true;
+        }
+    }
+
+    /**
+     * Returns the DisplayInfo that should be exposed to the app: mDisplayInfo itself, or a
+     * spoofed copy with scaled modes/sizes/dpi.
+     */
+    private DisplayInfo getAppDisplayInfoLocked() {
+        final int[] t = getSpoofTargetLocked();
+        if (t == null) return mDisplayInfo;
+        if (mSpoofInfo != null && mSpoofSrcInfo == mDisplayInfo && mSpoofSrcTarget == t) {
+            return mSpoofInfo;
+        }
+
+        final DisplayInfo src = mDisplayInfo;
+        final DisplayInfo di = new DisplayInfo(src);
+
+        final int[] largest = getLargestModeSize(src);
+        if (largest != null) {
+            final boolean naturalPortrait = largest[0] <= largest[1];
+            final float mx = (float) (naturalPortrait ? t[0] : t[1]) / largest[0];
+            final float my = (float) (naturalPortrait ? t[1] : t[0]) / largest[1];
+            final Mode[] modes = new Mode[src.supportedModes.length];
+            for (int i = 0; i < modes.length; i++) {
+                final Mode m = src.supportedModes[i];
+                modes[i] = new Mode(m.getModeId(), m.getParentModeId(), m.getSfModeId(),
+                        m.getFlags(),
+                        Math.round(m.getPhysicalWidth() * mx),
+                        Math.round(m.getPhysicalHeight() * my),
+                        m.getRefreshRate(), m.getVsyncRate(),
+                        m.getAlternativeRefreshRates(), m.getSupportedHdrTypes());
+            }
+            di.supportedModes = modes;
+        }
+
+        final boolean portrait = src.logicalWidth <= src.logicalHeight;
+        final float shortScale = (float) t[0] / Math.min(src.logicalWidth, src.logicalHeight);
+        final float longScale = (float) t[1] / Math.max(src.logicalWidth, src.logicalHeight);
+        final float sx = portrait ? shortScale : longScale;
+        final float sy = portrait ? longScale : shortScale;
+        di.logicalWidth = portrait ? t[0] : t[1];
+        di.logicalHeight = portrait ? t[1] : t[0];
+        di.appWidth = Math.round(src.appWidth * sx);
+        di.appHeight = Math.round(src.appHeight * sy);
+        di.smallestNominalAppWidth = Math.round(src.smallestNominalAppWidth * shortScale);
+        di.smallestNominalAppHeight = Math.round(src.smallestNominalAppHeight * shortScale);
+        di.largestNominalAppWidth = Math.round(src.largestNominalAppWidth * longScale);
+        di.largestNominalAppHeight = Math.round(src.largestNominalAppHeight * longScale);
+        final float dpiScale = getDpiScale(src, t);
+        di.physicalXDpi = src.physicalXDpi * dpiScale;
+        di.physicalYDpi = src.physicalYDpi * dpiScale;
+
+        mSpoofSrcInfo = src;
+        mSpoofSrcTarget = t;
+        mSpoofInfo = di;
+        return di;
     }
 
     /**
@@ -2351,7 +2606,9 @@ public final class Display {
             updateDisplayInfoLocked();
             final DisplayAdjustments adjustments = getDisplayAdjustments();
             mDisplayInfo.getAppMetrics(mTempMetrics, adjustments);
-            return "Display id " + mDisplayId + ": " + mDisplayInfo + ", "
+            final Spoof s = getSpoofLocked();
+            if (s != null) s.apply(mTempMetrics);
+            return "Display id " + mDisplayId + ": " + getAppDisplayInfoLocked() + ", "
                     + mTempMetrics + ", isValid=" + mIsValid;
         }
     }

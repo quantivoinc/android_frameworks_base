@@ -1287,7 +1287,7 @@ public final class UiAutomation {
         }
         Display display = DisplayManagerGlobal.getInstance().getRealDisplay(mDisplayId);
         Point displaySize = new Point();
-        display.getRealSize(displaySize);
+        display.getRealSizeRaw(displaySize);
 
         // Take the screenshot
         ScreenCaptureInternal.SynchronousScreenCaptureListener syncScreenCapture =
@@ -1347,7 +1347,7 @@ public final class UiAutomation {
             throw new IllegalArgumentException("Error finding the display " + displayId);
         }
         Point displaySize = new Point();
-        display.getRealSize(displaySize);
+        display.getRealSizeRaw(displaySize);
 
         // Take the screenshot
         ScreenCaptureInternal.SynchronousScreenCaptureListener syncScreenCapture =

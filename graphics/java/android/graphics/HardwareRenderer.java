@@ -1705,7 +1705,7 @@ public class HardwareRenderer {
                         wideColorDataspace = cs.getDataSpace();
                     }
                 }
-                Mode[] modes = display.getSupportedModes();
+                Mode[] modes = display.getSupportedModesRaw();
                 for (int j = 0; j < modes.length; j++) {
                     Mode mode = modes[j];
                     int width = mode.getPhysicalWidth();

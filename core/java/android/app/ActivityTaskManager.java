@@ -263,7 +263,7 @@ public class ActivityTaskManager {
      */
     public static boolean supportsSplitScreenMultiWindow(Context context) {
         DisplayMetrics dm = new DisplayMetrics();
-        context.getDisplay().getRealMetrics(dm);
+        context.getDisplay().getRealMetricsRaw(dm);
 
         int widthDp = (int) (dm.widthPixels / dm.density);
         int heightDp = (int) (dm.heightPixels / dm.density);

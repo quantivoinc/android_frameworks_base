@@ -224,7 +224,8 @@ public class MenuPopupHelper implements MenuHelper {
     @NonNull
     private MenuPopup createPopup() {
         final WindowManager windowManager = mContext.getSystemService(WindowManager.class);
-        final Rect maxWindowBounds = windowManager.getMaximumWindowMetrics().getBounds();
+        final Rect maxWindowBounds = new android.window.WindowMetricsController(mContext)
+                .getMaximumWindowMetricsRaw().getBounds();
 
         final int smallestWidth = Math.min(maxWindowBounds.width(), maxWindowBounds.height());
         final int minSmallestWidthCascading = mContext.getResources().getDimensionPixelSize(

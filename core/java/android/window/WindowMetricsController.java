@@ -69,6 +69,20 @@ public final class WindowMetricsController {
 
     /** @see WindowManager#getMaximumWindowMetrics() */
     public WindowMetrics getMaximumWindowMetrics() {
+        final WindowMetrics raw = getWindowMetricsInternal(true /* isMaximum */);
+        // Resolution spoofing (see android.view.DisplaySpoof). The insets stay in real pixels.
+        final Rect spoofed = new Rect(raw.getBounds());
+        Display display = null;
+        try {
+            display = mContext.getDisplayNoVerify();
+        } catch (RuntimeException ignored) {
+        }
+        if (display == null || !display.spoofRect(spoofed)) return raw;
+        return new WindowMetrics(spoofed, raw::getWindowInsets, raw.getDensity());
+    }
+
+    /** Like {@link #getMaximumWindowMetrics()} but never spoofed. For framework-internal use. */
+    public WindowMetrics getMaximumWindowMetricsRaw() {
         return getWindowMetricsInternal(true /* isMaximum */);
     }
 

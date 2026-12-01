@@ -3984,7 +3984,7 @@ public final class ViewRootImpl implements ViewParent,
             if (shouldUseDisplaySize(lp)) {
                 // NOTE -- system code, won't try to do compat mode.
                 Point size = new Point();
-                mDisplay.getRealSize(size);
+                mDisplay.getRealSizeRaw(size);
                 desiredWindowWidth = size.x;
                 desiredWindowHeight = size.y;
             } else if (lp.width == ViewGroup.LayoutParams.WRAP_CONTENT
@@ -4084,7 +4084,7 @@ public final class ViewRootImpl implements ViewParent,
                     if (shouldUseDisplaySize(lp)) {
                         // NOTE -- system code, won't try to do compat mode.
                         Point size = new Point();
-                        mDisplay.getRealSize(size);
+                        mDisplay.getRealSizeRaw(size);
                         desiredWindowWidth = size.x;
                         desiredWindowHeight = size.y;
                     } else {
@@ -6483,7 +6483,7 @@ public final class ViewRootImpl implements ViewParent,
 
     private int getRoundDisplayRadius() {
         Point displaySize = new Point();
-        mDisplay.getRealSize(displaySize);
+        mDisplay.getRealSizeRaw(displaySize);
         return displaySize.x / 2;
     }
 

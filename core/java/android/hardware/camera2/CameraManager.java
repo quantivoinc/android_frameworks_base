@@ -600,7 +600,7 @@ public final class CameraManager {
         Display[] builtinDisplays = displayManager.getDisplays(
                 DisplayManager.DISPLAY_CATEGORY_BUILT_IN_DISPLAYS);
         for (Display display : builtinDisplays) {
-            Display.Mode[] supportedModes = display.getSupportedModes();
+            Display.Mode[] supportedModes = display.getSupportedModesRaw();
             for (Display.Mode mode : supportedModes) {
                 int width = mode.getPhysicalWidth();
                 int height = mode.getPhysicalHeight();

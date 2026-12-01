@@ -293,7 +293,7 @@ public class WindowAreaComponentImpl implements WindowAreaComponent,
 
                 // We must always retrieve the metrics for the rear display regardless of if it is
                 // the default display or not.
-                rearDisplay.getRealMetrics(rearDisplayMetrics);
+                rearDisplay.getRealMetricsRaw(rearDisplayMetrics);
 
                 // TODO(b/287170025): This should be something like if (!rearDisplay.isEnabled)
                 //  instead. Currently when the rear display is disabled, its state is STATE_OFF.

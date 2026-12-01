@@ -1250,7 +1250,7 @@ public final class VirtualDeviceManager {
         public VirtualTouchscreen createVirtualTouchscreen(@NonNull VirtualDisplay display,
                 @NonNull String inputDeviceName, int vendorId, int productId) {
             final Point size = new Point();
-            display.getDisplay().getSize(size);
+            display.getDisplay().getSizeRaw(size);
             VirtualTouchscreenConfig touchscreenConfig =
                     new VirtualTouchscreenConfig.Builder(size.x, size.y)
                             .setVendorId(vendorId)

@@ -634,7 +634,7 @@ public final class ThreadedRenderer extends HardwareRenderer {
     void setLightCenter(AttachInfo attachInfo) {
         // Adjust light position for window offsets.
         DisplayMetrics displayMetrics = new DisplayMetrics();
-        attachInfo.mDisplay.getRealMetrics(displayMetrics);
+        attachInfo.mDisplay.getRealMetricsRaw(displayMetrics);
         final float lightX = displayMetrics.widthPixels / 2f - attachInfo.mWindowLeft;
         final float lightY = mLightY - attachInfo.mWindowTop;
         // To prevent shadow distortion on larger screens, scale the z position of the light source
@@ -894,7 +894,7 @@ public final class ThreadedRenderer extends HardwareRenderer {
                 final int windowLeft, final int windowTop) {
             // Adjust light position for window offsets.
             DisplayMetrics displayMetrics = new DisplayMetrics();
-            display.getRealMetrics(displayMetrics);
+            display.getRealMetricsRaw(displayMetrics);
             final float lightX = displayMetrics.widthPixels / 2f - windowLeft;
             final float lightY = mLightY - windowTop;
             // To prevent shadow distortion on larger screens, scale the z position of the light
