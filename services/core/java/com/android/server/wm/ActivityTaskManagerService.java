@@ -8143,6 +8143,11 @@ public class ActivityTaskManagerService extends IActivityTaskManager.Stub {
 
         @Override
         public boolean canShowErrorDialogs(int userId) {
+            // Quantivo kiosk: never show crash/ANR dialogs; the persistent kiosk app is
+            // restarted by the system instead.
+            if (com.android.internal.util.QuantivoKiosk.isEnabled()) {
+                return false;
+            }
             synchronized (mGlobalLock) {
                 final boolean showDialogs = mShowDialogs
                         || shouldShowDialogsForVisibleBackgroundUserLocked(userId);

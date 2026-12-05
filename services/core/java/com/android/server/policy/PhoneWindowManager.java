@@ -2744,10 +2744,16 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
         mLongPressOnPowerBehavior = mContext.getResources().getInteger(
                 com.android.internal.R.integer.config_longPressOnPowerBehavior);
+        if (com.android.internal.util.QuantivoKiosk.isEnabled()) {
+            mLongPressOnPowerBehavior = LONG_PRESS_POWER_NOTHING;
+        }
         mLongPressOnPowerAssistantTimeoutMs = mContext.getResources().getInteger(
                 com.android.internal.R.integer.config_longPressOnPowerDurationMs);
         mVeryLongPressOnPowerBehavior = mContext.getResources().getInteger(
                 com.android.internal.R.integer.config_veryLongPressOnPowerBehavior);
+        if (com.android.internal.util.QuantivoKiosk.isEnabled()) {
+            mVeryLongPressOnPowerBehavior = VERY_LONG_PRESS_POWER_NOTHING;
+        }
         mPowerDoublePressTargetActivity = ComponentName.unflattenFromString(
             mContext.getResources().getString(
                 com.android.internal.R.string.config_doublePressOnPowerTargetActivity));
@@ -3553,6 +3559,13 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                     || mVeryLongPressOnPowerBehavior != veryLongPressOnPowerBehavior) {
                 mLongPressOnPowerBehavior = longPressOnPowerBehavior;
                 mVeryLongPressOnPowerBehavior = veryLongPressOnPowerBehavior;
+            }
+            if (com.android.internal.util.QuantivoKiosk.isEnabled()) {
+                // Quantivo kiosk: power key only sleeps/wakes the screen.
+                mDoublePressOnPowerBehavior = 0;
+                mTriplePressOnPowerBehavior = 0;
+                mLongPressOnPowerBehavior = LONG_PRESS_POWER_NOTHING;
+                mVeryLongPressOnPowerBehavior = VERY_LONG_PRESS_POWER_NOTHING;
             }
 
             mLongPressOnPowerAssistantTimeoutMs = Settings.Global.getLong(
@@ -5042,6 +5055,20 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         boolean isWakeKey = (policyFlags & WindowManagerPolicy.FLAG_WAKE) != 0
                 || event.isWakeKey();
         boolean isKeyGestureTriggered = (policyFlags & FLAG_KEY_GESTURE_TRIGGERED) != 0;
+
+        // Quantivo kiosk: only the power key (and sleep/wake) reaches the system. Injected
+        // events (adb shell input) are still allowed for maintenance.
+        if (com.android.internal.util.QuantivoKiosk.isEnabled()
+                && (policyFlags & WindowManagerPolicy.FLAG_INJECTED) == 0
+                && keyCode != KeyEvent.KEYCODE_POWER
+                && keyCode != KeyEvent.KEYCODE_SLEEP
+                && keyCode != KeyEvent.KEYCODE_SOFT_SLEEP
+                && keyCode != KeyEvent.KEYCODE_WAKEUP
+                // Quantivo accessory lever (Hall/consumer HID) sends zoom keys.
+                && keyCode != KeyEvent.KEYCODE_ZOOM_IN
+                && keyCode != KeyEvent.KEYCODE_ZOOM_OUT) {
+            return 0;
+        }
 
         // There are key events that perform the operation as the current user,
         // and these should be ignored for visible background users.

@@ -2698,6 +2698,11 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
                 net |= rec.getFlags(which);
             }
         }
+        if (com.android.internal.util.QuantivoKiosk.isEnabled()) {
+            // Quantivo kiosk: always keep the status bar, navigation and shade disabled,
+            // regardless of what other apps request.
+            net |= (which == 1) ? StatusBarManager.DISABLE_MASK : StatusBarManager.DISABLE2_MASK;
+        }
         return net;
     }
 

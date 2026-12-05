@@ -696,7 +696,8 @@ public class DisplayPolicy {
 
         if (mDisplayContent.isDefaultDisplay) {
             mHasStatusBar = true;
-            mHasNavigationBar = mContext.getResources().getBoolean(R.bool.config_showNavigationBar);
+            mHasNavigationBar = mContext.getResources().getBoolean(R.bool.config_showNavigationBar)
+                    && !com.android.internal.util.QuantivoKiosk.isEnabled();
 
             // Allow a system property to override this. Used by the emulator.
             // See also hasNavigationBar().

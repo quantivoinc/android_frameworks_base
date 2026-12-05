@@ -708,6 +708,9 @@ public class LockPatternUtils {
      */
     @UnsupportedAppUsage
     public boolean isLockScreenDisabled(int userId) {
+        if (com.android.internal.util.QuantivoKiosk.isEnabled()) {
+            return true;
+        }
         if (isSecure(userId)) {
             return false;
         }

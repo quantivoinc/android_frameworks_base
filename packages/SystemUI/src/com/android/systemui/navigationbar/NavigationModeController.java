@@ -166,6 +166,10 @@ public class NavigationModeController implements Dumpable {
     }
 
     private int getCurrentInteractionMode(Context context) {
+        if (com.android.internal.util.QuantivoKiosk.isEnabled()) {
+            // Quantivo kiosk: never use gesture/2-button navigation, whatever overlay is enabled.
+            return android.view.WindowManagerPolicyConstants.NAV_BAR_MODE_3BUTTON;
+        }
         int mode = context.getResources().getInteger(
                 com.android.internal.R.integer.config_navBarInteractionMode);
         if (DEBUG) {
