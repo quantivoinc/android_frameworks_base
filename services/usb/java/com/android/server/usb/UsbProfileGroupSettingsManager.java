@@ -267,7 +267,9 @@ public class UsbProfileGroupSettingsManager {
                 "usb_device_manager.xml"), "usb-state");
 
         mDisablePermissionDialogs = context.getResources().getBoolean(
-                com.android.internal.R.bool.config_disableUsbPermissionDialogs);
+                com.android.internal.R.bool.config_disableUsbPermissionDialogs)
+                // Quantivo kiosk: never prompt for USB device access.
+                || com.android.internal.util.QuantivoKiosk.isEnabled();
 
         synchronized (mLock) {
             if (UserHandle.SYSTEM.equals(user)) {

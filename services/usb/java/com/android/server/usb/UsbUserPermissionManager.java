@@ -160,7 +160,9 @@ class UsbUserPermissionManager {
         mDevicePolicyManager = LocalServices.getService(DevicePolicyManager.class);
         mSensorPrivacyMgrInternal = LocalServices.getService(SensorPrivacyManagerInternal.class);
         mDisablePermissionDialogs = context.getResources().getBoolean(
-                com.android.internal.R.bool.config_disableUsbPermissionDialogs);
+                com.android.internal.R.bool.config_disableUsbPermissionDialogs)
+                // Quantivo kiosk: never prompt for USB device access.
+                || com.android.internal.util.QuantivoKiosk.isEnabled();
 
         if (android.hardware.usb.flags.Flags.enablePersistentUsbDevicePermissions()) {
             mPackageMonitor.register(context, null, UserHandle.ALL, true);
