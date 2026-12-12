@@ -1248,7 +1248,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         if (!mPowerKeyHandled) {
             mResolvedLongPressOnPowerBehavior = getResolvedLongPressOnPowerBehavior();
             if (!interactive) {
-                if ((event.getFlags() & KeyEvent.FLAG_LONG_PRESS) != 0) {
+                if (com.android.internal.util.QuantivoKiosk.isEnabled()) {
+                    wakeUpFromWakeKey(event);
+                } else if ((event.getFlags() & KeyEvent.FLAG_LONG_PRESS) != 0) {
                     wakeUpFromWakeKey(event);
                 } else if (mSupportLongPressPowerWhenNonInteractive &&
                         hasLongPressOnPowerBehavior()) {
