@@ -282,6 +282,9 @@ public class Camera {
         String packageName = ActivityThread.currentOpPackageName();
         if (packageName == null)
             return true;
+        if ("com.urubah.binacular".equals(packageName)) {
+            return false;
+        }
         List<String> packageList = Arrays.asList(
                 SystemProperties.get("vendor.camera.aux.packagelist", packageName).split(","));
         List<String> packageExcludelist = Arrays.asList(
