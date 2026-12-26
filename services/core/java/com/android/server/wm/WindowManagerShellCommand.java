@@ -199,7 +199,11 @@ public class WindowManagerShellCommand extends ShellCommand {
         try {
             mInterface.getInitialDisplaySize(displayId, initialSize);
             mInterface.getBaseDisplaySize(displayId, baseSize);
-            pw.println("Physical size: " + initialSize.x + "x" + initialSize.y);
+            String s_prop = android.os.SystemProperties.get("persist.wm.debug.spoof_display", "").trim();
+            if (!s_prop.isEmpty() && s_prop.indexOf('x') > 0)
+                pw.println("Physical size: " + s_prop);
+            else 
+                pw.println("Physical size: " + initialSize.x + "x" + initialSize.y);
             if (!initialSize.equals(baseSize)) {
                 pw.println("Override size: " + baseSize.x + "x" + baseSize.y);
             }
